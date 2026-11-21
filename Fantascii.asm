@@ -17,35 +17,58 @@ include 'src/menu.inc'
 main:
         sub rsp, 40
 
+        ;Allow ansi escape sequences:
+        mov rcx, -11
+        call [GetStdHandle]
+        mov rcx, rax
+        mov edx, 0x0007
+        call [SetConsoleMode]
+
         lea rcx, [msg]
         call print
 
         lea rcx, [input]
         call read
 
-        .gameLoop:
-                call mainMenu
-                cmp rax, 0
-                je .endGame
+        call clearScreen
+        call generateDebug
+        call displayWorld
 
-                cmp rax, 1
-                je .newGame
+        lea rcx, [input]
+        call read
 
-                .loadGame:
-                        call loadWorldMap
-                        jmp .playLoop
+        call clearScreen
+        call displayTile
 
-                .newGame:
-                        call generateWorldMap
-                        jmp .playLoop
+        lea rcx, [input]
+        call read
 
-                .playLoop:
-                        lea rcx, [input]
-                        call read
 
-                        call handleInput
-                .playEnd:
-        .endGame:
+
+
+        ;.gameLoop:
+        ;        call mainMenu
+        ;        cmp rax, 0
+        ;        je .endGame
+        ;
+        ;        cmp rax, 1
+        ;        je .newGame
+        ;
+        ;        .loadGame:
+        ;                call loadWorldMap
+        ;                jmp .playLoop
+        ;
+        ;        .newGame:
+        ;                call generateWorldMap
+        ;                jmp .playLoop
+        ;
+        ;        .playLoop:
+        ;                lea rcx, [input]
+        ;                call read
+        ;
+        ;                call handleInput
+        ;        .playEnd:
+        ;.endGame:
 
         xor rcx, rcx
         call [ExitProcess]
@@ -57,12 +80,23 @@ section '.data' data readable writeable
 msg db 'Welcome to Fantascii!', 10, 'Enter anything to begin: ', 10, 0
 input rb 64
 
+newline db ':', 10, 0
+
 ;World map is 50x50 tiles also, maybe we save some sort of seed for each tile, that way we can load it at entry, and not have to save all the data
 worldMap rb 2500
+biomeMap rb 2500
 seedMap rq 2500
+;0 unkown, 1 player, 2 friendly, 3 hostile
 tileState  rb 2500
 ;Tiles are 100x100
-currentTile rb 10000
+currentTile rb 2500
+
+worldSize dq 50
+tileSize dq 50
+worldTotal dq 2500
+tileTotal dq 2500
+
+include 'src/tileData.inc'
 
 playerWorldCoord dq 0
 playerTileCoord dw 0
@@ -77,6 +111,8 @@ section '.idata' import data readable writeable
                 WriteFile    dq rva _WriteFile
                 CreateFileA  dq rva _CreateFileA
                 ReadFile     dq rva _ReadFile
+                SetConsoleCursorPosition dq rva _SetConsoleCursorPosition
+                SetConsoleMode dq rva _SetConsoleMode
                 ExitProcess  dq rva _ExitProcess
                 dq 0
 
@@ -90,5 +126,9 @@ section '.idata' import data readable writeable
                       db 'CreateFileA', 0
         _ReadFile     dw 0
                       db 'ReadFile', 0
+        _SetConsoleCursorPosition dw 0
+                                  db 'SetConsoleCursorPosition', 0
+        _SetConsoleMode dw 0
+                        db 'SetConsoleMode', 0
         _ExitProcess  dw 0
                       db 'ExitProcess', 0

@@ -1,13 +1,18 @@
 ;Used for world map
 EMPTY           equ 0
-WATER           equ 1
+LAKE            equ 1
 MOUNTAIN        equ 2
 HILL            equ 3
-PLAIN           equ 4
-FOREST          equ 5
-TUNDRA          equ 6
-TOWN            equ 7
-CITY            equ 8
+FOREST          equ 4
+SETTLEMENT      equ 5
+ROAD            equ 6
+
+;Used for biome map
+PLAIN           equ 0
+FORESTED        equ 1
+TUNDRA          equ 2
+DESERT          equ 3
+MOUNTAINS       equ 4
 
 
 ;Used for tile map
@@ -20,9 +25,10 @@ ICE             equ 5
 MAGMA           equ 6
 ROCK            equ 7
 GOLD            equ 8
+WATER           equ 9
 
 
-;Used to highlight the background Player: yellow, npc: white, enemy: red
+;Used to highlight the background Player: yellow, npc: blue, enemy: red
 PLAYER          equ 0
 NPC             equ 1
 ENEMY           equ 2
