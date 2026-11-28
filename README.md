@@ -1,7 +1,9 @@
 # **Fantascii**
-
 *A Console RPG*
+
+
 <img width="802" height="847" alt="More early generation2" src="https://github.com/user-attachments/assets/497678a2-af60-4958-970f-154ca10e2b41" />
+
 ***\*First, please note Fantascii is in early development and thus a work in progress\****
 
 
