@@ -1,8 +1,9 @@
 ;Used for terrain map
-EMPTY_ASC       db '  ', 27, '[0m',0
-LAKE_ASC        db 27, '[48;2;52;67;235m', 27, '[37m', '~~', 27, '[0m', 0
+EMPTY_ASC       db 27, '[0m', '??', 27, '[0m',0
+LAKE_ASC        db 27, '[0m', 27, '[48;2;52;67;235m', 27, '[37m', '~~', 27, '[0m', 0
 MOUNTAIN_ASC    db 27, '[38;2;255;255;255m', '/\', 27, '[0m', 0
 HILL_ASC        db 27, '[38;2;255;255;255m', '^^', 27, '[0m', 0
+FLAT_ASC        db '  ', 27, '[0m', 0
 FOREST_ASC      db 27, '[32m', '**', 27, '[0m', 0
 SETTLEMENT_ASC  db 27, '[38;2;255;255;255m', '<>', 27, '[0m', 0
 ROAD_ASC        db 27, '[38;2;252;210;20m', '##', 27, '[0m', 0
@@ -14,11 +15,16 @@ TUNDRA_ASC      db 27, '[48;2;52;232;235m',  0
 DESERT_ASC      db 27, '[48;2;235;201;52m',  0
 MOUNTAINS_ASC   db 27, '[38;2;105;110;115m', 0
 
+;Used for generation
+A_CELL_ASC        db 27, '[0m', 27, '[32m', 'AA', 27, '[0m', 0
+a_CELL_ASC        db 27, '[0m', 27, '[32m', 'aa', 27, '[0m', 0
+B_CELL_ASC        db 27, '[0m', 27, '[91m', 'BB', 27, '[0m', 0
+b_CELL_ASC        db 27, '[0m', 27, '[91m', 'bb', 27, '[0m', 0
+
 
 ;Used for tile map
 WALL_ASC        db 27, '[48;2;0;0;0m', 27, '[90m', '##', 27, '[0m',0
 FLOOR_ASC       db 27, '[48;2;0;0;0m', '  ', 27, '[0m',0
-FURNITURE_ASC   db 27, '[48;2;0;0;0m', 27, '[33m', '[]', 27, '[0m',0
 GRASS_ASC       db 27, '[48;2;88;235;52m', '  ', 27, '[0m',0
 TREE_ASC        db 27, '[48;2;102;80;46m',   '  ', 27, '[0m', 0
 ICE_ASC         db 27, '[48;2;52;232;235m',  '  ', 27, '[0m', 0

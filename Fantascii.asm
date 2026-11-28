@@ -4,13 +4,13 @@ use64
 
 section '.code' code readable executable
 
-;first include io
 include 'src/io.inc'
+include 'src/seed.inc'
 
-;then other
 include 'src/tiles.inc'
-include 'src/generation.inc'
 include 'src/display.inc'
+
+include 'src/generation.inc'
 include 'src/player.inc'
 include 'src/menu.inc'
 
@@ -24,6 +24,7 @@ main:
         mov edx, 0x0007
         call [SetConsoleMode]
 
+
         lea rcx, [msg]
         call print
 
@@ -31,13 +32,15 @@ main:
         call read
 
         call clearScreen
-        call generateDebug
+        call generateWorld
+        call clearScreen
         call displayWorld
 
         lea rcx, [input]
         call read
 
         call clearScreen
+        call generateDebug
         call displayTile
 
         lea rcx, [input]
@@ -77,10 +80,26 @@ main:
 
 section '.data' data readable writeable
 
+;~~~~~~~~~~~~~~~~~~~~~~~~
+;          IO
+;~~~~~~~~~~~~~~~~~~~~~~~~
 msg db 'Welcome to Fantascii!', 10, 'Enter anything to begin: ', 10, 0
-input rb 64
+seedMsg db 'Enter a seed using numbers (like 142567):', 10, 0
+genMsg db 'Enter anything to continue generation:', 10 ,0
 
-newline db ':', 10, 0
+notNum db 'Enter a NUMBER:', 10, 0
+input rb 64
+numBuff dq 0
+bytesRead dq 0
+
+newline db 10, 0
+ansiClear db 27, '2J', 27, 'H', 0
+
+
+
+;~~~~~~~~~~~~~~~~~~~~~~~~
+;          MAP
+;~~~~~~~~~~~~~~~~~~~~~~~~
 
 ;World map is 50x50 tiles also, maybe we save some sort of seed for each tile, that way we can load it at entry, and not have to save all the data
 worldMap rb 2500
@@ -96,6 +115,27 @@ tileSize dq 50
 worldTotal dq 2500
 tileTotal dq 2500
 
+
+
+;~~~~~~~~~~~~~~~~~~~~~~~~
+;      RAND & GEN
+;~~~~~~~~~~~~~~~~~~~~~~~~
+;GENERATION RANDOM VALUES
+cellNumber     dq 100
+;chance for a cell to spread of 100
+cellChance     dq 35
+mountChance    dq 15
+tickTotal      dq 16
+
+worldSeed      dq 0
+worldSeedCount dq 0
+seedCount      dq 0
+
+
+
+;~~~~~~~~~~~~~~~~~~~~~~~~
+;         TILE
+;~~~~~~~~~~~~~~~~~~~~~~~~
 include 'src/tileData.inc'
 
 playerWorldCoord dq 0
@@ -114,6 +154,7 @@ section '.idata' import data readable writeable
                 SetConsoleCursorPosition dq rva _SetConsoleCursorPosition
                 SetConsoleMode dq rva _SetConsoleMode
                 ExitProcess  dq rva _ExitProcess
+                Sleep        dq rva _Sleep
                 dq 0
 
         kernel32_name db 'kernel32.dll', 0
@@ -126,9 +167,13 @@ section '.idata' import data readable writeable
                       db 'CreateFileA', 0
         _ReadFile     dw 0
                       db 'ReadFile', 0
+
         _SetConsoleCursorPosition dw 0
                                   db 'SetConsoleCursorPosition', 0
-        _SetConsoleMode dw 0
-                        db 'SetConsoleMode', 0
+        _SetConsoleMode           dw 0
+                                  db 'SetConsoleMode', 0
+
+        _Sleep        dw 0
+                      db 'Sleep', 0
         _ExitProcess  dw 0
                       db 'ExitProcess', 0

@@ -13,6 +13,8 @@ resetConsoleCursor:
         add rsp, 48
         ret
 
+
+
 clearScreen:
         sub rsp, 40
         mov qword [rsp+32], 0
@@ -23,12 +25,12 @@ clearScreen:
 
         mov rdi, 0
 .pushLine:
-        lea rcx, [EMPTY_ASC]
+        lea rcx, [newline]
         call print
 
         mov rdi, qword[rsp+32]
         add rdi, 1
-        cmp rdi, 4096
+        cmp rdi, 128
         mov qword[rsp+32], rdi
         jl .pushLine
 
@@ -38,6 +40,8 @@ clearScreen:
 
         add rsp, 40
         ret
+
+
 
 displayBiome:
 
@@ -139,9 +143,69 @@ displayWorld:
                 mov dl, [worldMap+rdi]
 
                 cmp dl, HILL
-                jne .forest
+                jne .flat
 
                 lea rcx, [HILL_ASC]
+                call print
+
+                jmp .next
+
+        .flat:
+                mov rdi, qword[rsp+64]
+                mov dl, [worldMap+rdi]
+
+                cmp dl, FLAT
+                jne .flatA
+
+                lea rcx, [FLAT_ASC]
+                call print
+
+                jmp .next
+
+        .flatA:
+                mov rdi, qword[rsp+64]
+                mov dl, [worldMap+rdi]
+
+                cmp dl, A_CELL
+                jne .flata
+
+                lea rcx, [A_CELL_ASC]
+                call print
+
+                jmp .next
+
+        .flata:
+                mov rdi, qword[rsp+64]
+                mov dl, [worldMap+rdi]
+
+                cmp dl, a_CELL
+                jne .flatB
+
+                lea rcx, [a_CELL_ASC]
+                call print
+
+                jmp .next
+
+        .flatB:
+                mov rdi, qword[rsp+64]
+                mov dl, [worldMap+rdi]
+
+                cmp dl, B_CELL
+                jne .flatb
+
+                lea rcx, [B_CELL_ASC]
+                call print
+
+                jmp .next
+
+        .flatb:
+                mov rdi, qword[rsp+64]
+                mov dl, [worldMap+rdi]
+
+                cmp dl, b_CELL
+                jne .forest
+
+                lea rcx, [b_CELL_ASC]
                 call print
 
                 jmp .next
@@ -236,21 +300,9 @@ displayTile:
                 mov dl, [currentTile+rdi]
 
                 cmp dl, FLOOR
-                jne .furniture
-
-                lea rcx, [FLOOR_ASC]
-                call print
-
-                jmp .next
-
-        .furniture:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
-
-                cmp dl, FURNITURE
                 jne .grass
 
-                lea rcx, [FURNITURE_ASC]
+                lea rcx, [FLOOR_ASC]
                 call print
 
                 jmp .next
