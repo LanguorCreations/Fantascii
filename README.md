@@ -1,10 +1,10 @@
 # **Fantascii**
 
 *A Console RPG*
-
-
-
+<img width="802" height="847" alt="More early generation2" src="https://github.com/user-attachments/assets/497678a2-af60-4958-970f-154ca10e2b41" />
 ***\*First, please note Fantascii is in early development and thus a work in progress\****
+
+
 
 
 
@@ -18,6 +18,8 @@
 
 
 
+
+
 ### ***Where to download?***
 
 \-Early Fantascii builds will be available on GitHub, but note that the project is still in early development
@@ -25,6 +27,8 @@
 &#x09;1: Download a build from GitHub
 
 &#x09;2: Execute the downloaded File
+
+
 
 
 
