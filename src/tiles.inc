@@ -22,16 +22,29 @@ DESERT          equ 3
 MOUNTAINS       equ 4
 
 
+
+
 ;Used for tile map
 WALL            equ 0
 FLOOR           equ 1
-GRASS           equ 2
-TREE            equ 3
-ICE             equ 4
-MAGMA           equ 5
-ROCK            equ 6
-GOLD            equ 7
-WATER           equ 8
+STAIR           equ 2
+GRASS           equ 3
+TREE            equ 4
+ICE             equ 5
+MAGMA           equ 6
+ROCK            equ 7
+GOLD            equ 8
+WATER           equ 9
+
+;Used for elevation map
+GROUND_LVL          equ 0
+HILL_LVL            equ 1
+CLIFF_LVL           equ 2
+MOUNTAIN_LVL        equ 3
+RIDGE_LVL           equ 4
+PEAK_LVL            equ 5
+
+WATER_LVL           equ 10
 
 
 ;Used to highlight the background Player: yellow, npc: blue, enemy: red

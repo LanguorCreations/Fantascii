@@ -275,7 +275,7 @@ displayWorld:
         ret
 
 
-
+;Displays the tile as the height of each part
 displayTile:
         sub rsp, 72
 
@@ -284,110 +284,69 @@ displayTile:
 
  .loop:
                 mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+                mov dl, [currentHeight+rdi]
 
                 ;Cmp dl to tiles
-                cmp dl, WALL
-                jne .floor
+                cmp dl, GROUND_LVL
+                jne .hillLevel
 
-                lea rcx, [WALL_ASC]
+                lea rcx, [GROUND_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .floor:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+        .hillLevel:
+                cmp dl, HILL_LVL
+                jne .cliffLevel
 
-                cmp dl, FLOOR
-                jne .grass
-
-                lea rcx, [FLOOR_ASC]
+                lea rcx, [HILL_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .grass:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+        .cliffLevel:
+                cmp dl, CLIFF_LVL
+                jne .mountainLevel
 
-                cmp dl, GRASS
-                jne .tree
-
-                lea rcx, [GRASS_ASC]
+                lea rcx, [CLIFF_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .tree:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+        .mountainLevel:
+                cmp dl, MOUNTAIN_LVL
+                jne .ridgeLevel
 
-                cmp dl, TREE
-                jne .ice
-
-                lea rcx, [TREE_ASC]
+                lea rcx, [MOUNTAIN_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .ice:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+        .ridgeLevel:
+                cmp dl, RIDGE_LVL
+                jne .peakLevel
 
-                cmp dl, ICE
-                jne .magma
-
-                lea rcx, [ICE_ASC]
+                lea rcx, [RIDGE_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .magma:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
+        .peakLevel:
+                cmp dl, PEAK_LVL
+                jne .waterLevel
 
-                cmp dl, MAGMA
-                jne .rock
-
-                lea rcx, [MAGMA_ASC]
+                lea rcx, [PEAK_LVL_ASC]
                 call print
 
                 jmp .next
 
-        .rock:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
-
-                cmp dl, ROCK
-                jne .gold
-
-                lea rcx, [ROCK_ASC]
-                call print
-
-                jmp .next
-
-        .gold:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
-
-                cmp dl, GOLD
-                jne .water
-
-                lea rcx, [GOLD_ASC]
-                call print
-
-                jmp .next
-
-        .water:
-                mov rdi, qword[rsp+64]
-                mov dl, [currentTile+rdi]
-
-                cmp dl, WATER
+        .waterLevel:
+                cmp dl, WATER_LVL
                 jne .next
 
                 lea rcx, [WATER_ASC]
                 call print
+
 
         .next:
 

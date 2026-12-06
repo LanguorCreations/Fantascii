@@ -113,10 +113,11 @@ generateWorld:
         .loopGen:
 
                 ;display the world as its generated:
-                call clearScreen
+                mov ecx, 0x00000000
+                call resetConsoleCursor
                 call displayWorld
 
-                mov ecx, 800
+                mov ecx, 400
                 call [Sleep]
 
                 ;buffer count
@@ -653,10 +654,643 @@ generateWorld:
         add rsp, 56
         ret
 
+
+
 loadWorldMap:
 
         ret
 
+
+;takes rcx in as the current tile number
 loadTileSeed:
+        sub rsp, 120
+
+        ;store the current tile in rsp+64
+        mov qword[rsp+64], rcx
+
+        call clearCurrentTile
+
+        ;reset the seedCount
+        mov qword[seedCount], 0
+
+        .generateElevation:
+                mov dl, [worldMap+rcx]
+
+                ;skip if 'lake' or 'flat'
+                cmp dl, LAKE
+                je .fillOcean
+                cmp dl, FLAT
+                je .generateTiles
+
+                jmp .generateMountain
+
+                .fillOcean:
+                        mov rdx, 0
+                        .fillTile:
+                                mov byte[currentHeight+rdx], WATER_LVL
+
+                                add rdx, 1
+                                cmp rdx, [tileTotal]
+                                jl .fillTile
+                        jmp .generateTiles
+
+                ;We do the steps to generate a mountain now whether it is just a hill or not
+                ;Afterwards we edit values if we want it to be a hill
+                .generateMountain:
+                        ;Loop through and place where we want the peaks of the mountains
+                        ;loop counter:
+                        mov qword[rsp+72], 0
+                        ;peaks left
+                        mov rcx, [peakNum]
+                        mov qword[rsp+80], rcx
+                        .formPeaks:
+
+                                ; if we are on the first five rows then skip
+                                mov rcx, qword[rsp+72]
+                                mov rdx, [tileSize]
+                                imul rdx, rdx, 5
+                                cmp rcx, rdx
+                                jl .noPeak
+
+                                ; if we are on the last five rows then skip
+                                mov rcx, [tileSize]
+                                mov rdx, [tileTotal]
+                                imul rcx, rcx, 5
+                                sub rdx, rcx
+
+                                mov rcx, qword[rsp+72]
+                                cmp rcx, rdx
+                                jg .noPeak
+
+                                ; if we are on the either sides last five columns then skip
+                                mov rax, qword[rsp+72]
+                                mov rcx, [tileSize]
+                                xor rdx, rdx
+                                div rcx
+
+                                ; if we are on the left side skip
+                                cmp rdx, 5
+                                jl .noPeak
+
+                                ; if we are on the right side skip
+                                mov rcx, [tileSize]
+                                sub rcx, 6
+                                cmp rdx, rcx
+                                jg .noPeak
+
+
+                                ;Now that we know we can place, perform a random check
+                                mov rcx, qword[rsp+64]
+                                mov rcx, [seedMap+rcx]
+                                call seedRand
+
+                                mov rcx, [tileSize]
+                                sub rcx, 10
+                                imul rcx, rcx
+
+                                ; divide the random number by the total amount of available tiles
+                                xor rdx, rdx
+                                div rcx
+
+                                mov rcx, qword[rsp+80]
+                                cmp rdx, rcx
+                                jae .noPeak
+
+                                mov rcx, qword[rsp+72]
+                                mov dl, [currentHeight+rcx]
+                                cmp dl, PEAK_LVL
+                                je .noPeak
+
+                                .peak:
+
+                                        mov rcx, qword[rsp+72]
+                                        mov byte[currentHeight+rcx], PEAK_LVL
+
+                                        mov rdx, qword[rsp+80]
+                                        mov rax, [peakNum]
+                                        sub rax, rdx
+                                        mov qword[peakList+rax*8], rcx
+
+                                        ;decrement our peaks count and check to see if we have placed everything
+                                        mov rcx, qword[rsp+80]
+                                        sub rcx, 1
+                                        cmp rcx, 0
+                                        mov qword[rsp+80], rcx
+                                        mov rcx, qword[rsp+72]
+                                        mov qword[rsp+72], 0
+                                        je .formRidges
+                                        mov qword[rsp+72], rcx
+
+                                .noPeak:
+
+                                mov rcx, qword[rsp+72]
+                                add rcx, 1
+                                mov qword[rsp+72], rcx
+                                cmp rcx, [tileTotal]
+                                jl .formPeaks
+                                ;reset to 0 and preform loop again
+
+                                mov qword[rsp+72], 0
+                                jmp .formPeaks
+
+
+                        ;Connect the closest peaks to form ridges
+                        ;loop counter
+                        mov qword[rsp+72], 0
+                        .formRidges:
+                                ;if a peak, then path
+                                mov rcx, qword[rsp+72]
+                                mov dl, [currentHeight+rcx]
+                                cmp dl, PEAK_LVL
+                                jne .skipPath
+
+
+                                ; decide the closest point (uses rsp+80 as min distance)
+
+                                ;end path spot
+                                mov qword[rsp+88], -1
+                                ;min distance so far & current path spot
+                                mov rcx, [maxRing]
+                                add rcx, 1
+                                mov qword[rsp+80], rcx
+                                ;close iterator
+                                mov qword[rsp+96], 0
+                                .findClosest:
+                                        mov rax, qword[rsp+96]
+                                        mov rcx, qword[peakList+rax*8]
+                                        mov rax, qword[rsp+72]
+                                        ;if this is the same peak that we are on, skip it
+                                        cmp rcx, rax
+                                        je .skipCheck
+
+                                                ;find horizontal distance
+                                                mov rax, qword[rsp+72]
+                                                xor rdx, rdx
+                                                mov rcx, [tileSize]
+                                                div rcx
+                                                ;store the original point's horizontal distance
+                                                mov r8, rdx
+
+                                                mov rcx, qword[rsp+96]
+                                                mov rax, qword[peakList+rcx*8]
+                                                xor rdx, rdx
+                                                mov rcx, [tileSize]
+                                                div rcx
+                                                ;store the pathed point's horizontal distance
+                                                mov r9, rdx
+
+                                                sub r8, r9
+                                                cmp r8, 0
+                                                jge .verticalPath
+                                                neg r8
+
+                                        .verticalPath:
+
+                                                ;find vertical distance
+                                                mov rax, qword[rsp+72]
+                                                xor rdx, rdx
+                                                mov rcx, [tileSize]
+                                                div rcx
+                                                ;store the original point's vertical distance
+                                                mov r11, rax
+
+                                                mov rcx, qword[rsp+96]
+                                                mov rax, qword[peakList+rcx*8]
+                                                xor rdx, rdx
+                                                mov rcx, [tileSize]
+                                                div rcx
+                                                ;store the pathed point's vertical distance
+                                                mov r12, rax
+
+                                                sub r11, r12
+                                                cmp r11, 0
+                                                jge .comparePath
+                                                neg r11
+
+                                        .comparePath:
+
+                                        add r8, r11
+                                        mov rcx, qword[rsp+80]
+                                        cmp r8, rcx
+                                        jge .skipCheck
+
+                                        mov qword[rsp+80], r8
+                                        mov rax, qword[rsp+96]
+                                        mov rcx, [peakList+rax*8]
+                                        mov qword[rsp+88], rcx
+
+
+                                        .skipCheck:
+
+                                        mov rcx, qword[rsp+96]
+                                        add rcx, 1
+                                        mov qword[rsp+96], rcx
+                                        cmp rcx, [peakNum]
+                                        jl .findClosest
+
+
+                                mov rcx, qword[rsp+88]
+                                cmp rcx, 0
+                                jl .skipPath
+
+                                mov rcx, qword[rsp+72]
+                                mov qword[rsp+80], rcx
+
+
+                                ;STORE THE HORIZONTAL DISTANCE
+                                mov rax, qword[rsp+72]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+                                ;store the original point's horizontal distance
+                                mov r8, rdx
+                                mov rax, qword[rsp+88]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+                                ;store the pathed point's horizontal distance
+                                mov r9, rdx
+                                sub r8, r9
+                                mov qword[rsp+96], r8
+
+                                ;STORE THE VERTICAL DISTANCE
+                                mov rax, qword[rsp+72]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+                                ;store the original point's vertical distance
+                                mov r8, rax
+                                mov rax, qword[rsp+88]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+                                ;store the pathed point's vertical distance
+                                mov r9, rax
+                                sub r8, r9
+                                mov qword[rsp+104], r8
+
+                                ; create a path between two peaks (uses rsp+80 as current path spot)
+                                .path:
+
+                                        ;decide if we should move up, down, right, or left to get to the closest peak
+                                        mov rcx, qword[rsp+96]
+                                        mov rdx, qword[rsp+104]
+
+                                                cmp rcx, 0
+                                                jge .checkVertNeg
+                                                neg rcx
+
+                                        .checkVertNeg:
+
+                                                cmp rdx, 0
+                                                jge .compareXY
+                                                neg rdx
+
+                                        .compareXY:
+                                                cmp rcx, rdx
+                                                jae .checkHorz
+                                                jmp .checkVert
+
+                                        .checkHorz:
+                                                mov rcx, qword[rsp+96]
+                                                cmp rcx, 0
+                                                jl .moveRight
+                                                je .incPath
+                                                jg .moveLeft
+
+                                        .checkVert:
+                                                mov rcx, qword[rsp+104]
+                                                cmp rcx, 0
+                                                jl .moveDown
+                                                je .incPath
+                                                jg .moveUp
+
+                                        .moveUp:
+                                                mov rcx, qword[rsp+104]
+                                                sub rcx, 1
+                                                mov qword[rsp+104], rcx
+
+                                                mov rcx, qword[rsp+80]
+                                                mov rdx, [tileSize]
+                                                sub rcx, rdx
+                                                mov qword[rsp+80], rcx
+
+                                                mov dl, [currentHeight+rcx]
+                                                cmp dl, PEAK_LVL
+                                                je .incPath
+
+                                                mov byte[currentHeight+rcx], PEAK_LVL
+                                                jmp .incPath
+
+                                        .moveRight:
+                                                mov rcx, qword[rsp+96]
+                                                add rcx, 1
+                                                mov qword[rsp+96], rcx
+
+                                                mov rcx, qword[rsp+80]
+                                                add rcx, 1
+                                                mov qword[rsp+80], rcx
+
+                                                mov dl, [currentHeight+rcx]
+                                                cmp dl, PEAK_LVL
+                                                je .incPath
+
+                                                mov byte[currentHeight+rcx], PEAK_LVL
+                                                jmp .incPath
+
+                                        .moveDown:
+                                                mov rcx, qword[rsp+104]
+                                                add rcx, 1
+                                                mov qword[rsp+104], rcx
+
+                                                mov rcx, qword[rsp+80]
+                                                mov rdx, [tileSize]
+                                                add rcx, rdx
+                                                mov qword[rsp+80], rcx
+
+                                                mov dl, [currentHeight+rcx]
+                                                cmp dl, PEAK_LVL
+                                                je .incPath
+
+                                                mov byte[currentHeight+rcx], PEAK_LVL
+                                                jmp .incPath
+
+                                        .moveLeft:
+                                                mov rcx, qword[rsp+96]
+                                                sub rcx, 1
+                                                mov qword[rsp+96], rcx
+
+                                                mov rcx, qword[rsp+80]
+                                                sub rcx, 1
+                                                mov qword[rsp+80], rcx
+
+                                                mov dl, [currentHeight+rcx]
+                                                cmp dl, PEAK_LVL
+                                                je .incPath
+
+                                                mov byte[currentHeight+rcx], PEAK_LVL
+
+                                        .incPath:
+                                                ;check if we have arrived to the peak
+                                                mov rcx, qword[rsp+96]
+                                                cmp rcx, 0
+                                                jne .path
+
+                                                mov rcx, qword[rsp+104]
+                                                cmp rcx, 0
+                                                jne .path
+
+                                .skipPath:
+
+                                mov rcx, qword[rsp+72]
+                                add rcx, 1
+                                mov qword[rsp+72], rcx
+                                cmp rcx, [tileTotal]
+                                jl .formRidges
+
+                        ;Fix any tiles that step up more than 1 from an adjecent
+                        ;loop count:
+                        mov qword[rsp+72], 0
+                        ;Fixed Count
+                        mov qword[rsp+80], 0
+                        .formSlopes:
+
+                                ; if we are on the first row then skip
+                                mov rcx, qword[rsp+72]
+                                mov rdx, [tileSize]
+                                cmp rcx, rdx
+                                jl .noSlope
+
+                                ; if we are on the last row then skip
+                                mov rcx, [tileSize]
+                                mov rdx, [tileTotal]
+                                sub rdx, rcx
+
+                                mov rcx, qword[rsp+72]
+                                cmp rcx, rdx
+                                jge .noSlope
+
+                                ; if we are on the either sides last column then skip
+                                mov rax, qword[rsp+72]
+                                mov rcx, [tileSize]
+                                xor rdx, rdx
+                                div rcx
+
+                                ; if we are on the left side skip
+                                cmp rdx, 0
+                                je .noSlope
+
+                                ; if we are on the right side skip
+                                mov rcx, [tileSize]
+                                sub rcx, 1
+                                cmp rdx, rcx
+                                je .noSlope
+
+
+
+                                mov rax, qword[rsp+72]
+                                mov dl, [currentHeight+rax]
+                                add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        sub rax, rcx
+                                        sub rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeTop
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeTop:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        sub rax, rcx
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeTopRight
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeTopRight:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        sub rax, rcx
+                                        add rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeLeft
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeLeft:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        sub rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeRight
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeRight:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        add rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeBottomLeft
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeBottomLeft:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        add rax, rcx
+                                        sub rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeBottom
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeBottom:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        add rax, rcx
+                                        cmp dl, [currentHeight+rax]
+                                        jae .slopeBottomRight
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .slopeBottomRight:
+
+                                        mov rax, qword[rsp+72]
+                                        mov dl, [currentHeight+rax]
+                                        add dl, 1
+
+                                        mov rcx, [tileSize]
+                                        add rax, rcx
+                                        add rax, 1
+                                        cmp dl, [currentHeight+rax]
+                                        jae .noSlope
+
+                                        mov dl, [currentHeight+rax]
+                                        sub dl, 1
+                                        mov rax, qword[rsp+72]
+                                        mov byte[currentHeight+rax], dl
+
+                                        mov qword[rsp+80], 1
+
+                                        jmp .noSlope
+
+                                .noSlope:
+
+                                mov rcx, qword[rsp+72]
+                                add rcx, 1
+                                mov qword[rsp+72], rcx
+
+                                cmp rcx, [tileTotal]
+                                jl .formSlopes
+
+                                mov qword[rsp+72], 0
+                                mov rcx, qword[rsp+80]
+                                cmp rcx, 0
+                                mov qword[rsp+80], 0
+                                jg .formSlopes
+
+
+
+
+                        ;if not a hill move on to the next step
+                        mov rcx, qword[rsp+64]
+                        mov dl, [worldMap+rcx]
+                        cmp dl, HILL
+                        jne .generateTiles
+
+                .fixToHill:
+                        ;loop through the tile once and turn any tiles above height 2 into height 2 tiles
+
+
+        .generateTiles:
+                ;Eventually generate things like dungeons, trees, stairs, etc
+
+
+        add rsp, 120
+        ret
+
+clearCurrentTile:
+        mov rdx, 0
+        .clearCurrent:
+                mov byte[currentHeight+rdx], 0
+                mov byte[currentTile+rdx], 0
+
+                add rdx, 1
+                cmp rdx, [tileTotal]
+                jl .clearCurrent
 
         ret
