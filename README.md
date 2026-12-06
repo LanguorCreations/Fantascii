@@ -12,11 +12,11 @@
 
 ### ***What is Fantascii?***
 
-\-Fantascii, at its core, is a fantasy game displayed in the console using ascii characters.
+\-Fantascii, at its core, is a fantasy game displayed in the console using ASCII characters.
 
 \-Fantascii is being written as a fun project by myself in x64 FASM (Flat Assembly) for Windows. 
 
-\-Fantascii will feature full procedural generation, and the ability to fully explore the world that results from such.
+\-Fantascii will feature full procedurally generation, and the ability to fully explore the world that results from such.
 
 
 
@@ -37,4 +37,3 @@
 ### ***Follow Along:***
 
 Watch the Devlog on [Youtube](https://youtube.com/playlist?list=PLWrQkQfP_Zic&si=z901RV0o5EpMd7He) under my channel [Languor Creations](https://www.youtube.com/@LanguorCreations)
-
