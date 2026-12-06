@@ -703,6 +703,146 @@ loadTileSeed:
                         ;peaks left
                         mov rcx, [peakNum]
                         mov qword[rsp+80], rcx
+
+                        ;Place peaks if there are adjacent mountains
+                        .formTopPeak:
+                                mov rcx, qword[rsp+64]
+                                mov rdx, [tileSize]
+
+                                cmp rcx, rdx
+                                jl .formBottomPeak
+                                sub rcx, rdx
+
+                                mov dl, [worldMap+rcx]
+                                cmp dl, MOUNTAIN
+                                jne .formBottomPeak
+
+                                mov rax, [tileSize]
+                                xor rdx, rdx
+                                mov rcx, 2
+                                div rcx
+                                mov rcx, rax
+
+                                mov byte [currentHeight+rcx], PEAK_LVL
+
+                                mov rdx, qword[rsp+80]
+                                mov rcx, [peakNum]
+                                sub rcx, rdx
+                                mov qword[peakList+rcx*8], rax
+
+                                mov rcx, qword[rsp+80]
+                                sub rcx, 1
+                                mov qword[rsp+80], rcx
+
+                        .formBottomPeak:
+                                mov rcx, qword[rsp+64]
+                                mov rdx, [tileSize]
+                                add rcx, rdx
+
+                                cmp rcx, [tileTotal]
+                                jg .formLeftPeak
+
+                                mov dl, [worldMap+rcx]
+                                cmp dl, MOUNTAIN
+                                jne .formLeftPeak
+
+                                mov rax, [tileSize]
+                                xor rdx, rdx
+                                mov rcx, 2
+                                div rcx
+                                mov rdx, rax
+
+                                mov rax, [tileTotal]
+                                mov rcx, [tileSize]
+                                sub rax, rcx
+                                add rax, rdx
+
+                                mov byte [currentHeight+rax], PEAK_LVL
+
+                                mov rdx, qword[rsp+80]
+                                mov rcx, [peakNum]
+                                sub rcx, rdx
+                                mov qword[peakList+rcx*8], rax
+
+                                mov rcx, qword[rsp+80]
+                                sub rcx, 1
+                                mov qword[rsp+80], rcx
+
+                        .formLeftPeak:
+                                mov rax, qword[rsp+64]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+
+                                cmp rdx, 0
+                                je .formRightPeak
+
+                                mov rcx, qword[rsp+64]
+                                sub rcx, 1
+                                mov dl, [worldMap+rcx]
+                                cmp dl, MOUNTAIN
+                                jne .formRightPeak
+
+                                mov rax, [tileSize]
+                                xor rdx, rdx
+                                mov rcx, 2
+                                div rcx
+
+                                mov rcx, [tileSize]
+                                imul rcx, rax
+
+                                mov rax, rcx
+                                mov byte [currentHeight+rax], PEAK_LVL
+
+                                mov rdx, qword[rsp+80]
+                                mov rcx, [peakNum]
+                                sub rcx, rdx
+                                mov qword[peakList+rcx*8], rax
+
+                                mov rcx, qword[rsp+80]
+                                sub rcx, 1
+                                mov qword[rsp+80], rcx
+
+                        .formRightPeak:
+                                mov rax, qword[rsp+64]
+                                xor rdx, rdx
+                                mov rcx, [tileSize]
+                                div rcx
+
+                                mov rcx, [tileSize]
+                                sub rcx, 1
+                                cmp rdx, rcx
+                                je .formPeaks
+
+                                mov rcx, qword[rsp+64]
+                                add rcx, 1
+                                mov dl, [worldMap+rcx]
+                                cmp dl, MOUNTAIN
+                                jne .formPeaks
+
+                                mov rax, [tileSize]
+                                xor rdx, rdx
+                                mov rcx, 2
+                                div rcx
+
+                                mov rcx, [tileSize]
+                                imul rcx, rax
+                                mov rdx, [tileSize]
+                                sub rdx, 1
+                                add rcx, rdx
+
+                                mov rax, rcx
+                                mov byte [currentHeight+rax], PEAK_LVL
+
+                                mov rdx, qword[rsp+80]
+                                mov rcx, [peakNum]
+                                sub rcx, rdx
+                                mov qword[peakList+rcx*8], rax
+
+                                mov rcx, qword[rsp+80]
+                                sub rcx, 1
+                                mov qword[rsp+80], rcx
+
                         .formPeaks:
 
                                 ; if we are on the first five rows then skip
@@ -744,9 +884,7 @@ loadTileSeed:
                                 mov rcx, [seedMap+rcx]
                                 call seedRand
 
-                                mov rcx, [tileSize]
-                                sub rcx, 10
-                                imul rcx, rcx
+                                mov rcx, [tileTotal]
 
                                 ; divide the random number by the total amount of available tiles
                                 xor rdx, rdx
@@ -1053,22 +1191,62 @@ loadTileSeed:
                         mov qword[rsp+72], 0
                         ;Fixed Count
                         mov qword[rsp+80], 0
+                        ;0-No raise 1-Raise
+                        mov qword[rsp+88], 0
                         .formSlopes:
 
-                                ; if we are on the first row then skip
+                                ; if we are on the first five rows then skip raise
                                 mov rcx, qword[rsp+72]
                                 mov rdx, [tileSize]
+                                imul rdx, rdx, 5
                                 cmp rcx, rdx
-                                jl .noSlope
+                                jl .noRaise
 
-                                ; if we are on the last row then skip
+                                ; if we are on the last five rows then skip raise
                                 mov rcx, [tileSize]
                                 mov rdx, [tileTotal]
+                                imul rcx, rcx, 5
                                 sub rdx, rcx
 
                                 mov rcx, qword[rsp+72]
                                 cmp rcx, rdx
-                                jge .noSlope
+                                jge .noRaise
+
+                                ; if we are on the either sides last five columns then skip  raise
+                                mov rax, qword[rsp+72]
+                                mov rcx, [tileSize]
+                                xor rdx, rdx
+                                div rcx
+
+                                ; if we are on the left side skip raise
+                                cmp rdx, 5
+                                jl .noRaise
+
+                                ; if we are on the right side skip  raise
+                                mov rcx, [tileSize]
+                                sub rcx, 6
+                                cmp rdx, rcx
+                                jge .noRaise
+
+                                mov rcx, qword[rsp+64]
+                                mov rcx, [seedMap+rcx]
+                                call seedRand
+                                mov rcx, 100
+                                xor rdx, rdx
+                                div rcx
+
+                                cmp rdx, [raiseChance]
+                                jge .noRaise
+
+                                mov qword[rsp+88], 1
+
+
+                                .noRaise:
+                                ; if we are on the first row then skip top checks
+                                mov rcx, qword[rsp+72]
+                                mov rdx, [tileSize]
+                                cmp rcx, rdx
+                                jl .slopeLeft
 
                                 ; if we are on the either sides last column then skip
                                 mov rax, qword[rsp+72]
@@ -1078,14 +1256,7 @@ loadTileSeed:
 
                                 ; if we are on the left side skip
                                 cmp rdx, 0
-                                je .noSlope
-
-                                ; if we are on the right side skip
-                                mov rcx, [tileSize]
-                                sub rcx, 1
-                                cmp rdx, rcx
-                                je .noSlope
-
+                                je .slopeTop
 
 
                                 mov rax, qword[rsp+72]
@@ -1098,14 +1269,17 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeTop
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
 
-                                        mov qword[rsp+80], 1
+                                        .subTopLeft:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
+
 
                                 .slopeTop:
 
@@ -1118,16 +1292,40 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeTopRight
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                        mov rcx, qword[rsp+88]
+                                        cmp rcx, 0
+                                        je .subTop
+                                        jne .equTop
 
-                                        mov qword[rsp+80], 1
+                                        .subTop:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
+
+                                        .equTop:
+                                                mov dl, [currentHeight+rax]
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
+
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
 
                                 .slopeTopRight:
+                                        mov rax, qword[rsp+72]
+                                        add rax, 1
+                                        mov rcx, [tileSize]
+                                        xor rdx, rdx
+                                        div rcx
+
+                                        ; if we are on the right side skip
+                                        cmp rdx, 0
+                                        je .slopeLeft
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1139,16 +1337,26 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeLeft
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
 
-                                        mov qword[rsp+80], 1
+                                        .subTopRight:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
 
                                 .slopeLeft:
+                                        mov rax, qword[rsp+72]
+                                        mov rcx, [tileSize]
+                                        xor rdx, rdx
+                                        div rcx
+
+                                        ; if we are on the left side skip Left
+                                        cmp rdx, 0
+                                        je .slopeRight
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1158,16 +1366,40 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeRight
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                       mov rcx, qword[rsp+88]
+                                        cmp rcx, 0
+                                        je .subLeft
+                                        jne .equLeft
 
-                                        mov qword[rsp+80], 1
+                                        .subLeft:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
+
+                                        .equLeft:
+                                                mov dl, [currentHeight+rax]
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
+
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
 
                                 .slopeRight:
+                                        mov rax, qword[rsp+72]
+                                        add rax, 1
+                                        mov rcx, [tileSize]
+                                        xor rdx, rdx
+                                        div rcx
+
+                                        ; if we are on the right side skip
+                                        cmp rdx, 0
+                                        je .slopeBottomLeft
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1177,16 +1409,49 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeBottomLeft
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                        mov rcx, qword[rsp+88]
+                                        cmp rcx, 0
+                                        je .subRight
+                                        jne .equRight
 
-                                        mov qword[rsp+80], 1
+                                        .subRight:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
+
+                                        .equRight:
+                                                mov dl, [currentHeight+rax]
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
+
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
 
                                 .slopeBottomLeft:
+
+                                        ; if we are on the last row then skip
+                                        mov rcx, [tileSize]
+                                        mov rdx, [tileTotal]
+                                        sub rdx, rcx
+
+                                        mov rcx, qword[rsp+72]
+                                        cmp rcx, rdx
+                                        jge .noSlope
+
+                                        mov rax, qword[rsp+72]
+                                        mov rcx, [tileSize]
+                                        xor rdx, rdx
+                                        div rcx
+
+                                        ; if we are on the left side skip Left
+                                        cmp rdx, 0
+                                        je .slopeBottom
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1198,16 +1463,26 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeBottom
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                        .subBottomLeft:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        mov qword[rsp+80], 1
+                                                mov qword[rsp+80], 1
 
-                                        jmp .noSlope
+                                                jmp .noSlope
+
 
                                 .slopeBottom:
+                                        ; if we are on the last row then skip
+                                        mov rcx, [tileSize]
+                                        mov rdx, [tileTotal]
+                                        sub rdx, rcx
+
+                                        mov rcx, qword[rsp+72]
+                                        cmp rcx, rdx
+                                        jge .noSlope
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1218,16 +1493,49 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .slopeBottomRight
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                        mov rcx, qword[rsp+88]
+                                        cmp rcx, 0
+                                        je .subBottom
+                                        jne .equBottom
 
-                                        mov qword[rsp+80], 1
+                                        .subBottom:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        jmp .noSlope
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
+
+                                        .equBottom:
+                                                mov dl, [currentHeight+rax]
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
+
+                                                mov qword[rsp+80], 1
+
+                                                jmp .noSlope
 
                                 .slopeBottomRight:
+                                        ; if we are on the last row then skip
+                                        mov rcx, [tileSize]
+                                        mov rdx, [tileTotal]
+                                        sub rdx, rcx
+
+                                        mov rcx, qword[rsp+72]
+                                        cmp rcx, rdx
+                                        jge .noSlope
+
+                                        mov rax, qword[rsp+72]
+                                        add rax, 1
+                                        mov rcx, [tileSize]
+                                        xor rdx, rdx
+                                        div rcx
+
+                                        ; if we are on the right side skip
+                                        cmp rdx, 0
+                                        je .noSlope
 
                                         mov rax, qword[rsp+72]
                                         mov dl, [currentHeight+rax]
@@ -1239,16 +1547,19 @@ loadTileSeed:
                                         cmp dl, [currentHeight+rax]
                                         jae .noSlope
 
-                                        mov dl, [currentHeight+rax]
-                                        sub dl, 1
-                                        mov rax, qword[rsp+72]
-                                        mov byte[currentHeight+rax], dl
+                                        .subBottomRight:
+                                                mov dl, [currentHeight+rax]
+                                                sub dl, 1
+                                                mov rax, qword[rsp+72]
+                                                mov byte[currentHeight+rax], dl
 
-                                        mov qword[rsp+80], 1
+                                                mov qword[rsp+80], 1
 
-                                        jmp .noSlope
+                                                jmp .noSlope
 
                                 .noSlope:
+
+                                mov qword[rsp+88], 0
 
                                 mov rcx, qword[rsp+72]
                                 add rcx, 1
