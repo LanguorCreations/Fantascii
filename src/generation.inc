@@ -139,6 +139,9 @@ generateWorld:
                         cmp dl, b_CELL
                         je .bCase
 
+                        cmp dl, HILL
+                        je .hillCase
+
                         jmp .noTick
 
                         ;check top right and roll dice, repeat with right, and with bottom right
@@ -175,6 +178,9 @@ generateWorld:
                                         je .topRightMount
 
                                         cmp dl, b_CELL
+                                        je .topRightMount
+
+                                        cmp dl, HILL
                                         je .topRightMount
 
                                         ;if mountain then the tile we are on turns into a mountain
@@ -222,6 +228,7 @@ generateWorld:
 
                                                 mov byte[worldMap+rcx], A_CELL
                                                 jmp .checkRight
+
                                 .checkRight:
                                         ;Do right, we already checked right ^
                                         ;check the right tile
@@ -235,6 +242,9 @@ generateWorld:
                                         je .rightMount
 
                                         cmp dl, b_CELL
+                                        je .rightMount
+
+                                        cmp dl, HILL
                                         je .rightMount
 
                                         ;if mountain then the tile we are on turns into a mountain
@@ -300,7 +310,11 @@ generateWorld:
                                         ;if B then form mountain
                                         cmp dl, B_CELL
                                         je .bottomRightMount
+
                                         cmp dl, b_CELL
+                                        je .bottomRightMount
+
+                                        cmp dl, HILL
                                         je .bottomRightMount
 
                                         ;if mountain then the tile we are on turns into a mountain
@@ -310,7 +324,7 @@ generateWorld:
                                         jmp .bottomRightTile
 
                                         .bottomRightMount:
-                                                ;25% chance
+                                                ;chance
                                                 call worldRand
                                                 xor rdx, rdx
                                                 mov rcx, 100
@@ -330,7 +344,7 @@ generateWorld:
                                                 jmp .noTick
 
                                         .bottomRightTile:
-                                                ;25% chance
+                                                ;chance
                                                 call worldRand
                                                 xor rdx, rdx
                                                 mov rcx, 100
@@ -350,7 +364,7 @@ generateWorld:
                                                 jmp .noTick
 
                                         .originMount:
-                                                ;25% chance
+                                                ;chance
                                                 call worldRand
                                                 xor rdx, rdx
                                                 mov rcx, 100
@@ -361,7 +375,7 @@ generateWorld:
                                                 jae .noTick
 
                                                 mov rcx, r13
-                                                mov byte[worldMap+rcx], MOUNTAIN
+                                                mov byte[worldMap+rcx], HILL
                                                 jmp .noTick
 
                                 jmp .noTick
@@ -402,6 +416,9 @@ generateWorld:
                                         je .topLeftMount
 
                                         cmp dl, a_CELL
+                                        je .topLeftMount
+
+                                        cmp dl, HILL
                                         je .topLeftMount
 
                                         ;if mountain then the tile we are on turns into a mountain
@@ -462,6 +479,9 @@ generateWorld:
                                         je .leftMount
 
                                         cmp dl, a_CELL
+                                        je .leftMount
+
+                                        cmp dl, HILL
                                         je .leftMount
 
                                         ;if mountain then the tile we are on turns into a mountain
@@ -531,6 +551,9 @@ generateWorld:
                                         cmp dl, a_CELL
                                         je .bottomLeftMount
 
+                                        cmp dl, HILL
+                                        je .bottomLeftMount
+
                                         ;if mountain then the tile we are on turns into a mountain
                                         cmp dl, MOUNTAIN
                                         je .originMount
@@ -584,6 +607,21 @@ generateWorld:
                                 mov byte[worldMap+rcx], B_CELL
                                 jmp .noTick
 
+                .hillCase:
+                                ;chance
+                                call worldRand
+                                xor rdx, rdx
+                                mov rcx, 100
+                                div rcx
+                                cmp rdx, qword[hillChance]
+
+                                ;skip if it did not hit
+                                jae .noTick
+
+                                mov rcx, r13
+                                mov byte[worldMap+rcx], MOUNTAIN
+                                jmp .noTick
+
 
                 .noTick:
 
@@ -618,10 +656,86 @@ generateWorld:
                 jmp .cleanNext
 
                 .cleanAB:
-                        mov rcx, r12
-                        mov byte[worldMap+rcx], FLAT
 
-                        jmp .cleanNext
+                        .checkUpForest:
+                                mov rcx, r12
+                                mov rdx, [tileSize]
+                                cmp rcx, rdx
+                                jl .checkDownForest
+
+                                sub rcx, rdx
+                                mov dl, [worldMap+rcx]
+
+                                cmp dl, HILL
+                                je .placeForest
+                                cmp dl, MOUNTAIN
+                                je .placeForest
+
+                        .checkDownForest:
+                                mov rcx, r12
+                                mov rdx, [tileTotal]
+                                mov rax, [tileSize]
+                                sub rdx, rax
+                                cmp rcx, rdx
+                                jge .checkLeftForest
+
+                                add rcx, rax
+                                mov dl, [worldMap+rcx]
+
+                                cmp dl, HILL
+                                je .placeForest
+                                cmp dl, MOUNTAIN
+                                je .placeForest
+
+                        .checkLeftForest:
+                                mov rax, r12
+                                mov rcx, [tileSize]
+                                xor rdx, rdx
+                                div rcx
+                                cmp rdx, 0
+                                je .checkRightForest
+
+                                mov rcx, r12
+                                sub rcx, 1
+                                mov dl, [worldMap+rcx]
+
+                                cmp dl, HILL
+                                je .placeForest
+                                cmp dl, MOUNTAIN
+                                je .placeForest
+
+                        .checkRightForest:
+                                mov rax, r12
+                                mov rcx, [tileSize]
+                                xor rdx, rdx
+                                div rcx
+                                mov rcx, [tileSize]
+                                sub rcx, 1
+                                cmp rdx, rcx
+                                je .placeLand
+
+                                mov rcx, r12
+                                add rcx, 1
+                                mov dl, [worldMap+rcx]
+
+                                cmp dl, HILL
+                                je .placeForest
+                                cmp dl, MOUNTAIN
+                                je .placeForest
+
+                        jmp .placeLand
+
+                        .placeForest:
+                                mov rcx, r12
+                                mov byte[worldMap+rcx], FOREST
+
+                                jmp .cleanNext
+
+                        .placeLand:
+                                mov rcx, r12
+                                mov byte[worldMap+rcx], FLAT
+
+                                jmp .cleanNext
 
                 .cleanEmpty:
                         mov rcx, r12
@@ -674,24 +788,37 @@ loadTileSeed:
         mov qword[seedCount], 0
 
         .generateElevation:
-                mov dl, [worldMap+rcx]
+
+                .fillLand:
+                        mov rdx, 0
+                        .fillLandTile:
+                                mov byte[currentHeight+rdx], GROUND_LVL
+
+                                add rdx, 1
+                                cmp rdx, [tileTotal]
+                                jl .fillLandTile
+
 
                 ;skip if 'lake' or 'flat'
+                mov rcx, qword[rsp+64]
+                mov dl, [worldMap+rcx]
                 cmp dl, LAKE
                 je .fillOcean
-                cmp dl, FLAT
-                je .generateTiles
+                cmp dl, MOUNTAIN
+                je .generateMountain
+                cmp dl, HILL
+                je .generateMountain
 
-                jmp .generateMountain
+                jmp .generateTiles
 
                 .fillOcean:
                         mov rdx, 0
-                        .fillTile:
+                        .fillOceanTile:
                                 mov byte[currentHeight+rdx], WATER_LVL
 
                                 add rdx, 1
                                 cmp rdx, [tileTotal]
-                                jl .fillTile
+                                jl .fillOceanTile
                         jmp .generateTiles
 
                 ;We do the steps to generate a mountain now whether it is just a hill or not
@@ -703,6 +830,11 @@ loadTileSeed:
                         ;peaks left
                         mov rcx, [peakNum]
                         mov qword[rsp+80], rcx
+
+                        mov rcx, qword[rsp+64]
+                        mov dl, [worldMap+rcx]
+                        cmp dl, HILL
+                        je .formPeaks
 
                         ;Place peaks if there are adjacent mountains
                         .formTopPeak:
@@ -845,36 +977,36 @@ loadTileSeed:
 
                         .formPeaks:
 
-                                ; if we are on the first five rows then skip
+                                ; if we are on the first seven rows then skip
                                 mov rcx, qword[rsp+72]
                                 mov rdx, [tileSize]
-                                imul rdx, rdx, 5
+                                imul rdx, rdx, 8
                                 cmp rcx, rdx
                                 jl .noPeak
 
-                                ; if we are on the last five rows then skip
+                                ; if we are on the last seven rows then skip
                                 mov rcx, [tileSize]
                                 mov rdx, [tileTotal]
-                                imul rcx, rcx, 5
+                                imul rcx, rcx, 8
                                 sub rdx, rcx
 
                                 mov rcx, qword[rsp+72]
                                 cmp rcx, rdx
                                 jg .noPeak
 
-                                ; if we are on the either sides last five columns then skip
+                                ; if we are on the either sides last seven columns then skip
                                 mov rax, qword[rsp+72]
                                 mov rcx, [tileSize]
                                 xor rdx, rdx
                                 div rcx
 
                                 ; if we are on the left side skip
-                                cmp rdx, 5
+                                cmp rdx, 8
                                 jl .noPeak
 
                                 ; if we are on the right side skip
                                 mov rcx, [tileSize]
-                                sub rcx, 6
+                                sub rcx, 9
                                 cmp rdx, rcx
                                 jg .noPeak
 
@@ -1085,6 +1217,7 @@ loadTileSeed:
                                                 neg rdx
 
                                         .compareXY:
+
                                                 cmp rcx, rdx
                                                 jae .checkHorz
                                                 jmp .checkVert
@@ -1198,14 +1331,14 @@ loadTileSeed:
                                 ; if we are on the first five rows then skip raise
                                 mov rcx, qword[rsp+72]
                                 mov rdx, [tileSize]
-                                imul rdx, rdx, 5
+                                imul rdx, rdx, 7
                                 cmp rcx, rdx
                                 jl .noRaise
 
                                 ; if we are on the last five rows then skip raise
                                 mov rcx, [tileSize]
                                 mov rdx, [tileTotal]
-                                imul rcx, rcx, 5
+                                imul rcx, rcx, 7
                                 sub rdx, rcx
 
                                 mov rcx, qword[rsp+72]
@@ -1219,12 +1352,12 @@ loadTileSeed:
                                 div rcx
 
                                 ; if we are on the left side skip raise
-                                cmp rdx, 5
+                                cmp rdx, 7
                                 jl .noRaise
 
                                 ; if we are on the right side skip  raise
                                 mov rcx, [tileSize]
-                                sub rcx, 6
+                                sub rcx, 8
                                 cmp rdx, rcx
                                 jge .noRaise
 
@@ -1278,8 +1411,6 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
-
 
                                 .slopeTop:
 
@@ -1305,7 +1436,7 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
+                                                jmp .slopeTopRight
 
                                         .equTop:
                                                 mov dl, [currentHeight+rax]
@@ -1313,8 +1444,6 @@ loadTileSeed:
                                                 mov byte[currentHeight+rax], dl
 
                                                 mov qword[rsp+80], 1
-
-                                                jmp .noSlope
 
                                 .slopeTopRight:
                                         mov rax, qword[rsp+72]
@@ -1345,8 +1474,6 @@ loadTileSeed:
                                                 mov byte[currentHeight+rax], dl
 
                                                 mov qword[rsp+80], 1
-
-                                                jmp .noSlope
 
                                 .slopeLeft:
                                         mov rax, qword[rsp+72]
@@ -1379,7 +1506,7 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
+                                                jmp .slopeRight
 
                                         .equLeft:
                                                 mov dl, [currentHeight+rax]
@@ -1387,8 +1514,6 @@ loadTileSeed:
                                                 mov byte[currentHeight+rax], dl
 
                                                 mov qword[rsp+80], 1
-
-                                                jmp .noSlope
 
                                 .slopeRight:
                                         mov rax, qword[rsp+72]
@@ -1422,7 +1547,7 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
+                                                jmp .slopeBottomLeft
 
                                         .equRight:
                                                 mov dl, [currentHeight+rax]
@@ -1430,8 +1555,6 @@ loadTileSeed:
                                                 mov byte[currentHeight+rax], dl
 
                                                 mov qword[rsp+80], 1
-
-                                                jmp .noSlope
 
                                 .slopeBottomLeft:
 
@@ -1471,8 +1594,6 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
-
 
                                 .slopeBottom:
                                         ; if we are on the last row then skip
@@ -1506,7 +1627,7 @@ loadTileSeed:
 
                                                 mov qword[rsp+80], 1
 
-                                                jmp .noSlope
+                                                jmp .slopeBottomRight
 
                                         .equBottom:
                                                 mov dl, [currentHeight+rax]
@@ -1514,8 +1635,6 @@ loadTileSeed:
                                                 mov byte[currentHeight+rax], dl
 
                                                 mov qword[rsp+80], 1
-
-                                                jmp .noSlope
 
                                 .slopeBottomRight:
                                         ; if we are on the last row then skip
@@ -1583,8 +1702,22 @@ loadTileSeed:
                         cmp dl, HILL
                         jne .generateTiles
 
+                mov qword[rsp+72], 0
                 .fixToHill:
                         ;loop through the tile once and turn any tiles above height 2 into height 2 tiles
+                        mov rcx, qword[rsp+72]
+                        mov dl, [currentHeight+rcx]
+                        cmp dl, HILL_LVL
+                        jle .incHill
+
+                        mov [currentHeight+rcx], HILL_LVL
+
+                        .incHill:
+                        mov rcx, qword[rsp+72]
+                        add rcx, 1
+                        mov qword[rsp+72], rcx
+                        cmp rcx, [tileTotal]
+                        jl .fixToHill
 
 
         .generateTiles:

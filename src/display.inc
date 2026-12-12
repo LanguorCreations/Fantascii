@@ -297,9 +297,18 @@ displayTile:
 
         .hillLevel:
                 cmp dl, HILL_LVL
-                jne .cliffLevel
+                jne .slopeLevel
 
                 lea rcx, [HILL_LVL_ASC]
+                call print
+
+                jmp .next
+
+        .slopeLevel:
+                cmp dl, SLOPE_LVL
+                jne .cliffLevel
+
+                lea rcx, [SLOPE_LVL_ASC]
                 call print
 
                 jmp .next
@@ -324,9 +333,18 @@ displayTile:
 
         .ridgeLevel:
                 cmp dl, RIDGE_LVL
-                jne .peakLevel
+                jne .summitLevel
 
                 lea rcx, [RIDGE_LVL_ASC]
+                call print
+
+                jmp .next
+
+        .summitLevel:
+                cmp dl, SUMMIT_LVL
+                jne .peakLevel
+
+                lea rcx, [SUMMIT_LVL_ASC]
                 call print
 
                 jmp .next
