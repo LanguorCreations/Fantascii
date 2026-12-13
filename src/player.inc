@@ -1,8 +1,8 @@
 handleInput:
         sub rsp, 40
 
-        cmp [specialIn], ESCAPE_KEY
-        je .openMenu
+        cmp [keyIn], E_KEY
+        je .openMap
 
         cmp [keyIn], W_KEY
         je .movePlayerUp
@@ -249,7 +249,38 @@ handleInput:
                         jmp .noAction
 
 
-        .openMenu:
+        .openMap:
+                call clearScreen
+                call displayWorld
+
+                call clearScreen
+                call displayWorld
+                lea rcx, [tileMsg1]
+                call print
+                lea rcx, [input]
+                call readInt
+                sub rax, 1
+                mov r15, rax
+
+                call clearScreen
+                call displayWorld
+                lea rcx, [tileMsg2]
+                call print
+                lea rcx, [input]
+                call readInt
+                sub rax, 1
+                mov rdx, rax
+
+                mov rcx, [worldSize]
+                imul rdx, rcx
+                add rdx, r15
+                mov rax, r15
+
+                mov [playerWorldCoord], rax
+                mov rcx, rax
+                call loadTileSeed
+
+                call clearScreen
 
                 jmp .noAction
 

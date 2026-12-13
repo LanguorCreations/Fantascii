@@ -692,6 +692,8 @@ displayPlayer:
                 lea rcx, [newline]
                 call print
 
+                mov qword[rsp+96], 0
+
                 .iterateView:
 
                 mov rcx, qword[rsp+64]
