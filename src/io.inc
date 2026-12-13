@@ -1,3 +1,23 @@
+W_KEY           equ 0x57
+A_KEY           equ 0x41
+S_KEY           equ 0x53
+D_KEY           equ 0x44
+
+E_KEY           equ 0x45
+Q_KEY           equ 0x51
+F_KEY           equ 0x46
+
+SPACE_KEY       equ 0x20
+ESCAPE_KEY      equ 0x1B
+RETURN_KEY      equ 0x0D
+SHIFT_KEY       equ 0x10
+LEFT_CTRL_KEY   equ 0xA2
+
+LEFT_MOUSE_KEY  equ 0x01
+RIGHT_MOUSE_KEY equ 0x02
+
+
+
 getStringLength:
         xor rax, rax
 .loop:
@@ -247,4 +267,160 @@ printError:
         call [WriteFile]
 
         add rsp, 88
+        ret
+
+pollKeyboard:
+        sub rsp, 40
+
+                mov rcx, W_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .aCheckKey
+
+                mov byte[keyIn], W_KEY
+
+                jmp .spaceCheckKey
+
+        .aCheckKey:
+                mov rcx, A_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .sCheckKey
+
+                mov byte[keyIn], A_KEY
+
+                jmp .spaceCheckKey
+
+        .sCheckKey:
+                mov rcx, S_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .dCheckKey
+
+                mov byte[keyIn], S_KEY
+
+                jmp .spaceCheckKey
+
+        .dCheckKey:
+                mov rcx, D_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .eCheckKey
+
+                mov byte[keyIn], D_KEY
+
+                jmp .spaceCheckKey
+
+        .eCheckKey:
+                mov rcx, E_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .qCheckKey
+
+                mov byte[keyIn], E_KEY
+
+                jmp .spaceCheckKey
+
+        .qCheckKey:
+                mov rcx, Q_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .fCheckKey
+
+                mov byte[keyIn], Q_KEY
+
+                jmp .spaceCheckKey
+
+        .fCheckKey:
+                mov rcx, F_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .noKey
+
+                mov byte[keyIn], F_KEY
+                jmp .spaceCheckKey
+
+         .noKey:
+                mov byte[keyIn], 0
+
+
+        .spaceCheckKey:
+                mov rcx, SPACE_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .escapeCheckKey
+
+                mov byte[specialIn], SPACE_KEY
+
+                jmp .checkLeftMouse
+
+        .escapeCheckKey:
+                mov rcx, ESCAPE_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jne .returnCheckKey
+
+                mov byte[specialIn], ESCAPE_KEY
+
+                jmp .checkLeftMouse
+
+        .returnCheckKey:
+                mov rcx, RETURN_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .shiftCheckKey
+
+                mov byte[specialIn], RETURN_KEY
+
+                jmp .checkLeftMouse
+
+        .shiftCheckKey:
+                mov rcx, SHIFT_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .leftCtrlCheckKey
+
+                mov byte[specialIn], SHIFT_KEY
+
+                jmp .checkLeftMouse
+
+        .leftCtrlCheckKey:
+                mov rcx, LEFT_CTRL_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .noSpecial
+
+                mov byte[specialIn], LEFT_CTRL_KEY
+
+                jmp .checkLeftMouse
+        .noSpecial:
+                mov byte[specialIn], 0
+
+
+        .checkLeftMouse:
+                mov rcx, LEFT_MOUSE_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .checkRightMouse
+
+                mov byte[mouseIn], LEFT_MOUSE_KEY
+
+                jmp .noKeyFound
+
+        .checkRightMouse:
+                mov rcx, RIGHT_MOUSE_KEY
+                call [GetAsyncKeyState]
+                cmp ax, 0x8000
+                jb .noMouse
+
+                mov byte[mouseIn], RIGHT_MOUSE_KEY
+
+                jmp .noKeyFound
+        .noMouse:
+                mov byte[mouseIn], 0
+
+        .noKeyFound:
+
+
+        add rsp, 40
         ret

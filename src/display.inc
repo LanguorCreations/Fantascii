@@ -293,6 +293,9 @@ displayTile:
                 lea rcx, [GROUND_LVL_ASC]
                 call print
 
+                lea rcx, [OPEN_ASC]
+                call print
+
                 jmp .next
 
         .hillLevel:
@@ -300,6 +303,9 @@ displayTile:
                 jne .slopeLevel
 
                 lea rcx, [HILL_LVL_ASC]
+                call print
+
+                lea rcx, [OPEN_ASC]
                 call print
 
                 jmp .next
@@ -311,6 +317,9 @@ displayTile:
                 lea rcx, [SLOPE_LVL_ASC]
                 call print
 
+                lea rcx, [OPEN_ASC]
+                call print
+
                 jmp .next
 
         .cliffLevel:
@@ -318,6 +327,9 @@ displayTile:
                 jne .mountainLevel
 
                 lea rcx, [CLIFF_LVL_ASC]
+                call print
+
+                lea rcx, [OPEN_ASC]
                 call print
 
                 jmp .next
@@ -329,6 +341,9 @@ displayTile:
                 lea rcx, [MOUNTAIN_LVL_ASC]
                 call print
 
+                lea rcx, [OPEN_ASC]
+                call print
+
                 jmp .next
 
         .ridgeLevel:
@@ -336,6 +351,9 @@ displayTile:
                 jne .summitLevel
 
                 lea rcx, [RIDGE_LVL_ASC]
+                call print
+
+                lea rcx, [OPEN_ASC]
                 call print
 
                 jmp .next
@@ -347,6 +365,9 @@ displayTile:
                 lea rcx, [SUMMIT_LVL_ASC]
                 call print
 
+                lea rcx, [OPEN_ASC]
+                call print
+
                 jmp .next
 
         .peakLevel:
@@ -354,6 +375,9 @@ displayTile:
                 jne .waterLevel
 
                 lea rcx, [PEAK_LVL_ASC]
+                call print
+
+                lea rcx, [OPEN_ASC]
                 call print
 
                 jmp .next
@@ -364,7 +388,6 @@ displayTile:
 
                 lea rcx, [WATER_ASC]
                 call print
-
 
         .next:
 
@@ -394,6 +417,290 @@ displayTile:
         call print
 
         add rsp, 72
+        ret
+
+
+displayPlayer:
+        sub rsp, 104
+
+        ;loop iterator
+        mov qword[rsp+64], 0
+
+        ;get player coords in terms of x and y
+        mov rax, [playerTileCoord]
+        mov rcx, [tileSize]
+        xor rdx, rdx
+        div rcx
+        ;original x
+        mov qword[rsp+72], rdx
+        ;original y
+        mov qword[rsp+80], rax
+        ;Last row we placed something on
+        mov qword[rsp+88], -1
+        ;Place marker, turned to 1 whenever we place something
+        mov qword[rsp+96], 0
+        .viewLoop:
+                ;check the x distance from the player
+                mov rax, qword[rsp+64]
+                mov rcx, [tileSize]
+                xor rdx, rdx
+                div rcx
+
+                mov rcx, qword[rsp+72]
+                sub rcx, rdx
+                cmp rcx, 0
+                jl .negXD
+                jmp .noNegXD
+
+                .negXD:
+                        neg rcx
+
+                .noNegXD:
+                cmp rcx, [viewDistance]
+                jg .notInView
+
+                ;check the y distance from the player
+                mov rax, qword[rsp+64]
+                mov rcx, [tileSize]
+                xor rdx, rdx
+                div rcx
+
+                mov rcx, qword[rsp+80]
+                sub rcx, rax
+                cmp rcx, 0
+                jl .negYD
+                jmp .noNegYD
+
+                .negYD:
+                        neg rcx
+
+                .noNegYD:
+
+                cmp rcx, [viewDistance]
+                jg .notInView
+
+                ; set the moved marker
+                mov qword[rsp+96], 1
+                ;Print out the position
+                .printElevationColor:
+                        mov rcx, qword[rsp+64]
+                        mov dl, [currentHeight+rcx]
+
+                                cmp dl, WATER_LVL
+                                jne .checkGroundLvl
+
+                                lea rcx, [WATER_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkGroundLvl:
+                                cmp dl, GROUND_LVL
+                                jne .checkHillLvl
+
+                                lea rcx, [GROUND_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkHillLvl:
+                                cmp dl, HILL_LVL
+                                jne .checkSlopeLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, HILL_LVL
+                                jl .printWall
+
+                                lea rcx, [HILL_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkSlopeLvl:
+                                cmp dl, SLOPE_LVL
+                                jne .checkCliffLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, SLOPE_LVL
+                                jl .printWall
+
+                                lea rcx, [SLOPE_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkCliffLvl:
+                                cmp dl, CLIFF_LVL
+                                jne .checkMountainLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, CLIFF_LVL
+                                jl .printWall
+
+                                lea rcx, [CLIFF_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkMountainLvl:
+                                cmp dl, MOUNTAIN_LVL
+                                jne .checkRidgeLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, MOUNTAIN_LVL
+                                jl .printWall
+
+                                lea rcx, [MOUNTAIN_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkRidgeLvl:
+                                cmp dl, RIDGE_LVL
+                                jne .checkSummitLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, RIDGE_LVL
+                                jl .printWall
+
+                                lea rcx, [RIDGE_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkSummitLvl:
+                                cmp dl, SUMMIT_LVL
+                                jne .checkPeakLvl
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, SUMMIT_LVL
+                                jl .printWall
+
+                                lea rcx, [SUMMIT_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+                        .checkPeakLvl:
+                                cmp dl, PEAK_LVL
+                                jne .notInView
+
+                                ;compare player elevation is equal or above before printing and print wall if it is
+                                mov rax, [playerTileCoord]
+                                mov cl, [currentHeight+rax]
+                                cmp cl, PEAK_LVL
+                                jl .printWall
+
+                                lea rcx, [PEAK_LVL_ASC]
+                                call print
+                                jmp .printObject
+
+
+
+                .printObject:
+                        mov rcx, qword[rsp+64]
+                        mov dl, [currentTile+rcx]
+
+                        .checkPlayerTile:
+                                cmp dl, PLAYER
+                                jne .checkNPCTile
+
+                                lea rcx, [PLAYER_ASC]
+                                call print
+
+                                jmp .notInView
+
+                        .checkNPCTile:
+                                cmp dl, NPC
+                                jne .checkEnemyTile
+
+                                lea rcx, [NPC_ASC]
+                                call print
+
+                                jmp .notInView
+
+                        .checkEnemyTile:
+                                cmp dl, ENEMY
+                                jne .checkTreeTile
+
+                                lea rcx, [ENEMY_ASC]
+                                call print
+
+                                jmp .notInView
+
+                        .checkTreeTile:
+                                cmp dl, TREE
+                                jne .checkOpenTile
+
+                                lea rcx, [TREE_ASC]
+                                call print
+
+                                jmp .notInView
+
+                        .checkOpenTile:
+                                cmp dl, OPEN
+                                jne .checkWaterTile
+
+                                lea rcx, [OPEN_ASC]
+                                call print
+
+                                jmp .notInView
+
+                        .checkWaterTile:
+                                cmp dl, WATER
+                                jne .notInView
+
+                                lea rcx, [WATER_ASC]
+                                call print
+
+                                jmp .notInView
+
+
+                        jmp .notInView
+
+                .printWall:
+                        lea rcx, [WALL_ASC]
+                        call print
+
+
+                .notInView:
+
+                ;check to see if we placed anything
+                mov rcx, qword[rsp+96]
+                cmp rcx, 1
+                jne .iterateView
+
+                ;see if the row has changed
+                mov rax, qword[rsp+64]
+                add rax, 1
+                mov rcx, [tileSize]
+                xor rdx, rdx
+                div rcx
+
+                mov rcx, qword[rsp+88]
+                cmp rax, rcx
+                je .iterateView
+                mov qword[rsp+88], rax
+                cmp rcx, -1
+                je .iterateView
+
+
+                lea rcx, [newline]
+                call print
+
+                .iterateView:
+
+                mov rcx, qword[rsp+64]
+                add rcx, 1
+                mov qword[rsp+64], rcx
+                cmp rcx, [tileTotal]
+                jl .viewLoop
+
+        add rsp, 104
         ret
 
 

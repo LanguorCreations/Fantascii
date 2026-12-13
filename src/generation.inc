@@ -29,14 +29,8 @@ generateDebug:
 
 
         mov byte[currentTile], WALL
-        mov byte[currentTile+1], FLOOR
-        mov byte[currentTile+2], GRASS
-        mov byte[currentTile+3], TREE
-        mov byte[currentTile+4], ICE
-        mov byte[currentTile+5], MAGMA
-        mov byte[currentTile+6], ROCK
-        mov byte[currentTile+7], GOLD
-        mov byte[currentTile+8], WATER
+        mov byte[currentTile+1], TREE
+        mov byte[currentTile+2], WATER
 
         ret
 
@@ -146,7 +140,7 @@ generateWorld:
 
                         ;check top right and roll dice, repeat with right, and with bottom right
                         .ATick:
-                                ;Check right side
+                                ;ChFeck right side
                                 mov rcx, [worldSize]
                                 mov rax, r13
 
@@ -758,7 +752,7 @@ generateWorld:
         .genSeeds:
                 call worldRand
                 mov rcx, r12
-                mov [seedMap+rcx], rax
+                mov [seedMap+rcx*8], rax
 
                 add r12, 1
                 cmp r12, [worldTotal]
@@ -793,6 +787,7 @@ loadTileSeed:
                         mov rdx, 0
                         .fillLandTile:
                                 mov byte[currentHeight+rdx], GROUND_LVL
+                                mov byte[currentTile+rdx], OPEN
 
                                 add rdx, 1
                                 cmp rdx, [tileTotal]
@@ -815,6 +810,7 @@ loadTileSeed:
                         mov rdx, 0
                         .fillOceanTile:
                                 mov byte[currentHeight+rdx], WATER_LVL
+                                mov byte[currentTile+rdx], WATER
 
                                 add rdx, 1
                                 cmp rdx, [tileTotal]
@@ -1013,7 +1009,7 @@ loadTileSeed:
 
                                 ;Now that we know we can place, perform a random check
                                 mov rcx, qword[rsp+64]
-                                mov rcx, [seedMap+rcx]
+                                mov rcx, [seedMap+rcx*8]
                                 call seedRand
 
                                 mov rcx, [tileTotal]
@@ -1362,7 +1358,7 @@ loadTileSeed:
                                 jge .noRaise
 
                                 mov rcx, qword[rsp+64]
-                                mov rcx, [seedMap+rcx]
+                                mov rcx, [seedMap+rcx*8]
                                 call seedRand
                                 mov rcx, 100
                                 xor rdx, rdx
@@ -1719,9 +1715,98 @@ loadTileSeed:
                         cmp rcx, [tileTotal]
                         jl .fixToHill
 
-
         .generateTiles:
                 ;Eventually generate things like dungeons, trees, stairs, etc
+                mov rcx, qword[rsp+64]
+                mov dl, [worldMap+rcx]
+                cmp dl, FOREST
+                jne .endTile
+
+                 mov qword[rsp+72], 0
+                 mov rcx, [treeNum]
+                 mov qword[rsp+80], rcx
+                .formTrees:
+
+                        ; if we are on the first row then skip
+                        mov rcx, qword[rsp+72]
+                        mov rdx, [tileSize]
+                        cmp rcx, rdx
+                        jl .noTree
+
+                        ; if we are on the last row then skip
+                        mov rcx, [tileSize]
+                        mov rdx, [tileTotal]
+                        sub rdx, rcx
+
+                        mov rcx, qword[rsp+72]
+                        cmp rcx, rdx
+                        jg .noTree
+
+                        ; if we are on the either sides last column then skip
+                        mov rax, qword[rsp+72]
+                        mov rcx, [tileSize]
+                        xor rdx, rdx
+                        div rcx
+
+                        ; if we are on the left side skip
+                        cmp rdx, 1
+                        jl .noTree
+
+                        ; if we are on the right side skip
+                        mov rcx, [tileSize]
+                        sub rcx, 2
+                        cmp rdx, rcx
+                        jg .noTree
+
+
+                        ;Now that we know we can place, perform a random check
+                        mov rcx, qword[rsp+64]
+                        mov rcx, [seedMap+rcx*8]
+                        call seedRand
+
+                        mov rcx, [tileTotal]
+
+                        ; divide the random number by the total amount of available tiles
+                        xor rdx, rdx
+                        div rcx
+
+                        mov rcx, qword[rsp+80]
+                        cmp rdx, rcx
+                        jae .noTree
+
+                        mov rcx, qword[rsp+72]
+                        mov dl, [currentTile+rcx]
+                        cmp dl, TREE
+                        je .noTree
+
+                        .tree:
+
+                                mov rcx, qword[rsp+72]
+                                mov byte[currentTile+rcx], TREE
+
+                                ;decrement our tree count and check to see if we have placed everything
+                                mov rcx, qword[rsp+80]
+                                sub rcx, 1
+                                cmp rcx, 0
+                                mov qword[rsp+80], rcx
+                                mov rcx, qword[rsp+72]
+                                mov qword[rsp+72], 0
+                                je .endTile
+                                mov qword[rsp+72], rcx
+
+                        .noTree:
+
+                        mov rcx, qword[rsp+72]
+                        add rcx, 1
+                        mov qword[rsp+72], rcx
+                        cmp rcx, [tileTotal]
+                        jl .formTrees
+                        ;reset to 0 and preform loop again
+
+                        mov qword[rsp+72], 0
+                        jmp .formTrees
+
+        .endTile:
 
 
         add rsp, 120
