@@ -41,14 +41,27 @@ main:
 
         call clearScreen
         call displayWorld
-
-        lea rcx, [tileMsg]
+        lea rcx, [tileMsg1]
         call print
-
         lea rcx, [input]
         call readInt
-
         sub rax, 1
+        mov r15, rax
+
+        call clearScreen
+        call displayWorld
+        lea rcx, [tileMsg2]
+        call print
+        lea rcx, [input]
+        call readInt
+        sub rax, 1
+        mov rdx, rax
+
+        mov rcx, [worldSize]
+        imul rdx, rcx
+        add rdx, r15
+        mov rax, rdx
+
         mov [playerWorldCoord], rax
         mov rcx, rax
         call loadTileSeed
@@ -69,6 +82,8 @@ main:
 
                 call clearScreen
                 call displayPlayer
+                lea rcx, [playerMsg]
+                call print
 
                 mov ecx, 100
                 call [Sleep]
@@ -116,7 +131,10 @@ section '.data' data readable writeable
 msg db 'Welcome to Fantascii!', 10, 'Enter anything to begin: ', 10, 0
 seedMsg db 'Enter a seed using numbers (like 142567):', 10, 0
 genMsg db 'Enter anything to continue generation:', 10, 0
-tileMsg db 'Enter the tile number (1-2500) you would like to start on:', 10, 0
+tileMsg1 db 'Enter the X of the tile (1-50) you would like to start on:', 10, 0
+tileMsg2 db 'Enter the Y of the tile (1-50) you would like to start on:', 10, 0
+continueMsg db 'Enter anything to continue:', 10, 0
+playerMsg   db 'Use WASD for movement, E to return to the map, and ESC to exit:', 10, 0
 
 notNum db 'Enter a NUMBER:', 10, 0
 input rb 64

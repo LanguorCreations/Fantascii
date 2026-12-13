@@ -274,7 +274,7 @@ handleInput:
                 mov rcx, [worldSize]
                 imul rdx, rcx
                 add rdx, r15
-                mov rax, r15
+                mov rax, rdx
 
                 mov [playerWorldCoord], rax
                 mov rcx, rax
